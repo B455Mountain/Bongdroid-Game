@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BONGDROID — Reunion Run</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <div id="ui">
+    <!-- ============ TITLE ============ -->
+    <div class="screen" id="screen-title">
+      <div class="logo">
+        <div class="logo-main">BONGDROID</div>
+        <div class="logo-sub">//&nbsp;REUNION&nbsp;RUN&nbsp;//</div>
+      </div>
+      <div class="menu">
+        <button class="btn btn-primary" id="btn-start">START RUN</button>
+        <button class="btn" id="btn-board-title">LEADERBOARD</button>
+      </div>
+      <div class="controls-hint">
+        <span><b>A</b>/<b>D</b> or <b>&larr;</b>/<b>&rarr;</b> move</span>
+        <span><b>SPACE</b> / <b>W</b> / <b>mouse click</b> jump</span>
+        <span><b>F</b> / <b>J</b> / <b>right click</b> &mdash; energy blaster</span>
+        <span><b>S</b>/<b>&darr;</b> fast-fall</span>
+        <span><b>P</b> pause &middot; <b>R</b> restart &middot; <b>M</b> mute</span>
+        <span class="gp-line">&#127918; gamepad: stick/d-pad move &middot; <b>A</b> jump &middot; <b>X</b> blaster &middot; <b>Start</b> pause &middot; <b>B</b> run it back</span>
+      </div>
+      <div class="footnote">3 stages. 1 giant scary robot. 1 reunion. Blast the shop-bots, stomp the boss, and reach Bluntborg &mdash; the party crew brought chili dogs. &#129302;&#128154;</div>
+      <div id="gp-indicator" class="gp-indicator hidden">&#127918; controller connected</div>
+    </div>
+
+    <!-- ============ PAUSE ============ -->
+    <div class="screen hidden" id="screen-pause">
+      <div class="panel">
+        <h2>PAUSED</h2>
+        <button class="btn btn-primary" id="btn-resume">RESUME</button>
+        <button class="btn" id="btn-restart-pause">RESTART RUN</button>
+        <button class="btn" id="btn-quit">QUIT TO TITLE</button>
+      </div>
+    </div>
+
+    <!-- ============ RESULTS ============ -->
+    <div class="screen hidden" id="screen-results">
+      <div class="panel">
+        <h2 id="results-title">REUNITED!</h2>
+        <div id="results-sub" class="results-sub"></div>
+        <table class="stats"><tbody id="results-stats"></tbody></table>
+        <div class="final-score-row">FINAL SCORE <span id="results-final">0</span></div>
+        <div class="submit-row" id="submit-row">
+          <input id="player-name" maxlength="14" placeholder="your tag" autocomplete="off" spellcheck="false">
+          <button class="btn btn-primary" id="btn-submit">SUBMIT</button>
+        </div>
+        <div id="submit-status" class="submit-status"></div>
+        <div class="menu-row">
+          <button class="btn" id="btn-again">RUN IT AGAIN</button>
+          <button class="btn" id="btn-board-results">LEADERBOARD</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ LEADERBOARD ============ -->
+    <div class="screen hidden" id="screen-board">
+      <div class="panel panel-wide">
+        <h2>LEADERBOARD</h2>
+        <div id="board-mode" class="board-mode"></div>
+        <ol id="board-list" class="board-list"></ol>
+        <button class="btn" id="btn-board-close">CLOSE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/level.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

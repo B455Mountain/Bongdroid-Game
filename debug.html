@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BONGDROID — EXPANSION TEST HARNESS</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="540"></canvas>
+  <div id="ui">
+    <div class="screen hidden" id="screen-title">
+      <button id="btn-start" class="hidden">x</button>
+      <button id="btn-board-title">x</button>
+    </div>
+    <div class="screen hidden" id="screen-pause">
+      <button id="btn-resume">x</button>
+      <button id="btn-restart-pause">x</button>
+      <button id="btn-quit">x</button>
+    </div>
+    <div class="screen hidden" id="screen-results">
+      <h2 id="results-title"></h2>
+      <div id="results-sub"></div>
+      <table class="stats"><tbody id="results-stats"></tbody></table>
+      <span id="results-final">0</span>
+      <div class="submit-row" id="submit-row">
+        <input id="player-name" maxlength="14">
+        <button id="btn-submit">x</button>
+      </div>
+      <div id="submit-status"></div>
+      <button id="btn-again">x</button>
+      <button id="btn-board-results">x</button>
+    </div>
+    <div class="screen hidden" id="screen-board">
+      <div id="board-mode"></div>
+      <ol id="board-list"></ol>
+      <button id="btn-board-close">x</button>
+    </div>
+  </div>
+  <pre id="log" style="position:fixed;left:8px;top:8px;z-index:99;color:#59ff8a;background:rgba(0,0,0,.75);padding:8px;font:11px monospace;max-height:96vh;overflow:auto;white-space:pre-wrap;width:420px"></pre>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/level.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/game.js"></script>
+<script>
+'use strict';
+(() => {
+  const logEl = document.getElementById('log');
+  const lines = [];
+  let pass = 0, fail = 0;
+  const log = (m) => { lines.push(m); logEl.textContent = lines.join('\n'); };
+  const check = (name, cond, extra) => {
+    if (cond) { pass++; log('PASS  ' + name + (extra ? '  [' + extra + ']' : '')); }
+    else { fail++; log('FAIL  ' + name + (extra ? '  [' + extra + ']' : '')); }
+  };
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const G = () => Game;
+
+  window.__errs = 0;
+  window.addEventListener('error', () => { window.__errs++; });
+
+  // scripted input
+  const flags = { held: {}, jump: false, fire: false, pressed: {} };
+  let turretCount = 0;
+
+  function hookInput() {
+    Input.held = (n) => !!flags.held[n];
+    Input.pressed = (n) => { const v = !!flags.pressed[n]; flags.pressed[n] = false; return v; };
+    Input.jumpPressed = () => { const v = flags.jump; flags.jump = false; return v; };
+    Input.firePressedFrame = () => { const v = flags.fire; flags.fire = false; return v; };
+    Sfx.turretShot = () => { turretCount++; };
+  }
+
+  async function main() {
+    await sleep(300); // let the game boot a few frames
+    hookInput();
+
+    /* --- boot & title --- */
+    check('boots to title', G().state === 'title');
+
+    /* --- start run --- */
+    G().startRun();
+    check('startRun -> playing', G().state === 'playing');
+    check('stage 1 is CHILL FACTORY', LEVEL.name === 'CHILL FACTORY', LEVEL.name);
+    check('stage 1 has 2 hoppers + 2 turrets', G().hoppers.length === 2 && G().turrets.length === 2);
+
+    /* --- movement --- */
+    const x0 = G().player.x;
+    flags.held.right = true;
+    await sleep(800);
+    flags.held.right = false;
+    check('move right', G().player.x - x0 > 100, 'dx=' + Math.round(G().player.x - x0));
+
+    /* --- blaster fires --- */
+    G().shots.length = 0;
+    G().player.energy = 100;
+    flags.fire = true;
+    await sleep(60);
+    check('blaster spawns a shot', G().shots.length === 1, 'shots=' + G().shots.length);
+    check('shot costs energy', G().player.energy <= 88, 'E=' + Math.round(G().player.energy));
+    const e1 = G().player.energy;
+    await sleep(700);
+    check('energy regenerates', G().player.energy > e1 + 8, 'E=' + Math.round(G().player.energy));
+
+    /* --- shot kills a walker --- */
+    const p0 = G().player;
+    let p = p0;
+    G().shots.length = 0;
+    const wk = new Walker({ x: p.x + 200, minX: p.x + 150, maxX: p.x + 400, speed: 0 });
+    G().walkers.push(wk);
+    const kills0 = G().botKills, score0 = G().score;
+    flags.fire = true;
+    await sleep(1200);
+    check('blaster kill: botKills+1', G().botKills === kills0 + 1);
+    check('blaster kill: +75 score', G().score >= score0 + 75);
+    check('blaster kill: walker gone', !G().walkers.includes(wk));
+
+    /* --- hopper actually hops --- */
+    const hp = G().hoppers[0];
+    p.x = hp.x - 120; p.y = 460 - p.h; p.vy = 0; p.invuln = 5;
+    hp.hopT = 0.05; hp.vy = 0;
+    let hpCalls = 0;
+    const hpOrig = hp.update.bind(hp);
+    hp.update = (dt, pl) => { hpCalls++; return hpOrig(dt, pl); };
+    let minY = 1e9;
+    for (let i = 0; i < 30; i++) { await sleep(50); minY = Math.min(minY, hp.y); }
+    check('hopper leaves the ground near player', minY < 460 - hp.h - 8, `minY=${Math.round(minY)} calls=${hpCalls} hopT=${hp.hopT.toFixed(2)} state=${hp.state} y=${Math.round(hp.y)}`);
+
+    /* --- turret shoots when player is near --- */
+    turretCount = 0;
+    p.x = 3880 - 300; p.y = 460 - p.h; p.vy = 0; p.invuln = 5;
+    await sleep(2600);
+    check('turret fires aimed shots', turretCount >= 1, 'shots=' + turretCount);
+
+    /* --- giggle replaces hiccup --- */
+    p.x = 100; p.y = 460 - p.h; p.vy = 0; p.grounded = true; p.invuln = 5;
+    const g0 = G().giggles;
+    p.giggleT = 0.02;
+    await sleep(250);
+    check('giggle fires + counted', G().giggles >= g0 + 1, 'giggles=' + G().giggles);
+    check('no hiccup field left on player', G().player.hiccupT === undefined);
+
+    /* --- orb pickup + checkpoint --- */
+    const orb = G().orbs[0];
+    p.x = orb.x - 10; p.y = orb.y - 20; p.vy = 0;
+    const og = G().orbsGot;
+    await sleep(200);
+    check('orb pickup', G().orbsGot > og);
+    const cp = G().cps[0];
+    p.x = cp.x + 6; p.y = 460 - p.h; p.vy = 0;
+    await sleep(200);
+    check('checkpoint activates', cp.activated === true);
+
+    /* --- stage clear transition --- */
+    p.x = LEVEL.goal.triggerX + 10;
+    await sleep(120);
+    check('goal -> stageclear state', G().state === 'stageclear', G().state);
+    G().clearT = 2.9;
+    await sleep(150);
+    check('advance to stage 2', G().stageIdx === 1 && G().state === 'playing');
+    check('stage 2 is TOXIC PIPEWORKS', LEVEL.name === 'TOXIC PIPEWORKS', LEVEL.name);
+    check('stage 2 roster: 3 hoppers, 3 turrets', G().hoppers.length === 3 && G().turrets.length === 3);
+
+    /* --- stage 3 + boss --- */
+    G().loadStage(2);
+    p = G().player; // loadStage builds a fresh player
+    check('stage 3 is CRIMSON CORE', LEVEL.name === 'CRIMSON CORE');
+    const boss = G().boss;
+    check('boss CORE-9000 spawns w/ 16 hp', !!boss && boss.hp === 16 && boss.maxHp === 16);
+
+    /* --- boss gate blocks the exit --- */
+    p.x = LEVEL.goal.triggerX + 60; p.y = 460 - p.h; p.vx = 0; p.vy = 0; p.invuln = 9;
+    await sleep(150);
+    check('gate: still playing (no cutscene)', G().state === 'playing', G().state);
+    check('gate: player held back', p.x <= LEVEL.goal.triggerX - 34, 'x=' + Math.round(p.x));
+    check('gate warning shown', G().gateWarned === true);
+
+    /* --- boss stomp = 2 dmg --- */
+    p.x = boss.x + 45; p.y = boss.y - 70; p.vy = 300; p.invuln = 9;
+    await sleep(200);
+    check('stomp on boss head deals 2', boss.hp === 14, 'hp=' + boss.hp);
+    check('stomp bounces player', p.vy < -200, 'vy=' + Math.round(p.vy));
+
+    /* --- boss shot = 1 dmg --- */
+    p.x = boss.x - 260; p.y = 460 - p.h; p.vy = 0; p.facing = 1; p.invuln = 9; p.energy = 100;
+    await sleep(100);
+    flags.fire = true;
+    await sleep(700);
+    check('blaster shot hurts boss', boss.hp <= 13, 'hp=' + boss.hp);
+
+    /* --- boss death (game calls onBossDown from the stomp/shot paths) --- */
+    const scoreB = G().score;
+    boss.hit(99);
+    G().onBossDown();
+    check('boss dies', boss.dead === true);
+    check('boss kill +5000', G().score >= scoreB + 5000, 'score=' + G().score);
+
+    /* --- gate now open: finale --- */
+    p.x = LEVEL.goal.triggerX + 10; p.y = 460 - p.h; p.vy = 0;
+    await sleep(150);
+    check('after boss down -> cutscene', G().state === 'cutscene', G().state);
+    check('party crew spawns (5 chili-bot girls)', G().party.length === 5);
+    G().cut.t = 12.0;
+    await sleep(200);
+    check('finale -> results (win)', G().state === 'results' && G().lastWin === true, G().state);
+    check('results show boss SCRAPPED', document.getElementById('results-stats').innerHTML.includes('SCRAPPED'));
+    check('results title upgraded', document.getElementById('results-title').textContent.includes('REUNION'));
+
+    /* --- leaderboard submit (localStorage fallback) --- */
+    document.getElementById('player-name').value = 'TESTBOT';
+    document.getElementById('btn-submit').click();
+    await sleep(3200);
+    let stored = [];
+    try { stored = JSON.parse(localStorage.getItem('bongdroid.scores.v1') || '[]'); } catch (e) {}
+    check('score persisted to localStorage', stored.some(e => e.name === 'TESTBOT' && e.score > 5000), JSON.stringify(stored.slice(0, 2)));
+
+    /* --- gameover path --- */
+    G().startRun();
+    G().lives = 1;
+    G().player.y = 900;
+    await sleep(120);
+    check('pit with 1 life -> gameover', G().state === 'gameover', G().state);
+    await sleep(1400);
+    check('gameover -> results (loss)', G().state === 'results' && G().lastWin === false);
+
+    /* --- back to title --- */
+    G().toTitle();
+    check('quit to title', G().state === 'title');
+    check('zero uncaught errors', window.__errs === 0, 'errs=' + window.__errs);
+
+    log('================');
+    log(`RESULT: ${pass} PASS / ${fail} FAIL`);
+    document.title = `TESTS ${pass}/${pass + fail} ${fail ? 'FAIL' : 'OK'}`;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => { setTimeout(() => main().catch(e => log('HARNESS ERROR: ' + e.message + '\n' + e.stack)), 100); });
+})();
+</script>
+</body>
+</html>
