@@ -204,7 +204,7 @@ class Walker {
     if (this.state === 'alive') {
       this.x += this.dir * this.speed * dt;
       if (this.x <= this.minX) { this.x = this.minX; this.dir = 1; }
-      if (this.x + this.w >= this.maxX + this.w) { this.x = this.maxX; this.dir = -1; }
+      if (this.x + this.w >= this.maxX) { this.x = this.maxX - this.w; this.dir = -1; }
     } else {
       this.squashT -= dt;
     }
@@ -731,8 +731,8 @@ class Turret {
       this.cool = 0.35;
     }
   }
-  hit() {
-    this.hp--; this.flash = 0.15;
+  hit(dmg = 1) {
+    this.hp -= dmg; this.flash = 0.15;
     if (this.hp <= 0) this.dead = true;
   }
   draw(ctx) {
