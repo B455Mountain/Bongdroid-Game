@@ -41,7 +41,7 @@ function stageBase(over) {
     GROUND_Y, KILL_Y,
     spawn: { x: 80, y: GROUND_Y - 46 },
     platforms: [], movers: [], spikes: [], saws: [], lasers: [],
-    enemies: [], orbs: [], checkpoints: [], hints: [],
+    enemies: [], orbs: [], hearts: [], checkpoints: [], hints: [],
     goal: null, boss: null,
   }, over);
 }
@@ -114,6 +114,10 @@ const STAGE1 = stageBase({
     { x: 5830, y: 380 }, { x: 5980, y: 340 }, { x: 6130, y: 350 },
     { x: 6280, y: 370 }, { x: 6400, y: 380 },
     { x: 6650, y: 390 }, { x: 6720, y: 370 },
+  ],
+  hearts: [
+    { x: 3120, y: 400 },  // hop reward right after the vertical lift chain
+    { x: 5040, y: 190 },  // above the top stair of the pit crossing
   ],
   checkpoints: [
     { x: 2250, y: GROUND_Y },
@@ -218,6 +222,10 @@ const STAGE2 = stageBase({
     { x: 6020, y: 380 }, { x: 6220, y: 360 },
     { x: 6400, y: 390 },
   ],
+  hearts: [
+    { x: 4965, y: 200 },  // above the stair gap — rewards a precise hop
+    { x: 6330, y: 395 },  // exit-pad treat just before the goal
+  ],
   checkpoints: [
     { x: 2120, y: GROUND_Y },
     { x: 3520, y: GROUND_Y },
@@ -290,6 +298,10 @@ const STAGE3 = stageBase({
     { x: 3435, y: 330 }, { x: 3615, y: 300 },
     { x: 3820, y: 380 }, { x: 3900, y: 360 },
     { x: 5220, y: 390 }, { x: 5290, y: 370 },
+  ],
+  hearts: [
+    { x: 1380, y: 395 },  // landing reward after the shuttle gauntlet
+    { x: 3980, y: 395 },  // boss-arena entrance — earn it before CORE-9000
   ],
   checkpoints: [
     { x: 2560, y: GROUND_Y },
