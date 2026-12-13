@@ -13,6 +13,7 @@ const CFG = {
   COYOTE: 0.10,
   BUFFER: 0.14,
   IFRAMES: 1.5,
+  MAX_LIVES: 5,      // heart pickups can raise lives up to this cap
   SHOT_COST: 15,
   SHOT_REGEN: 22,     // energy per second
   MAX_SHOTS: 8,
@@ -26,11 +27,11 @@ const Game = {
   shake: 0,
   player: null, blunt: null,
   stageIdx: 0,
-  walkers: [], drones: [], hoppers: [], turrets: [], orbs: [], cps: [],
+  walkers: [], drones: [], hoppers: [], turrets: [], orbs: [], hearts: [], cps: [],
   saws: [], lasers: [], movers: [], shots: [], eShots: [], boss: null, party: [],
   particles: [], popups: [],
   score: 0, orbsGot: 0, orbsStage: 0, lives: 3, giggles: 0, stomps: 0, botKills: 0, elapsed: 0,
-  totalOrbs: 0,
+  totalOrbs: 0, fullHeartCd: 0,
   respawn: { x: 0, y: 0 },
   cut: { t: 0, table: 0, hugged: false },
   clearT: 0,
@@ -93,6 +94,7 @@ const Game = {
     this.hoppers = L.enemies.filter(e => e.kind === 'hopper').map(e => new Hopper(e));
     this.turrets = L.enemies.filter(e => e.kind === 'turret').map(e => new Turret(e));
     this.orbs = L.orbs.map(o => new Orb(o.x, o.y));
+    this.hearts = L.hearts.map(h => new Heart(h));
     this.cps = L.checkpoints.map(c => new Checkpoint(c));
     this.saws = L.saws.map(makeSaw);
     this.lasers = L.lasers.map(makeLaser);
@@ -105,6 +107,7 @@ const Game = {
     this.orbsStage = 0; // per-stage orb counter for the HUD (orbsGot stays cumulative)
     this.cut = { t: 0, table: 0, hugged: false };
     this.gateWarned = false;
+    this.fullHeartCd = 0;
     this.cam.x = clamp(this.player.cx - 480, 0, L.W - 960);
     this.cam.y = 0;
   },
@@ -222,6 +225,7 @@ const Game = {
     for (const s of this.saws) s.update(dt);
     for (const l of this.lasers) l.update(dt);
     for (const o of this.orbs) o.update(dt);
+    for (const h of this.hearts) h.update(dt);
     for (const c of this.cps) c.update(dt);
     this.blunt.update(dt);
     this.walkers = this.walkers.filter(w => !w.dead);
@@ -390,6 +394,27 @@ const Game = {
         Sfx.pickup();
         this.popup(o.x, o.y - 12, '+10', '#59ff8a');
         this.spawnBurst(o.x, o.y, '#59ff8a', 8);
+      }
+    }
+
+    // ----- spare-life hearts (capped at MAX_LIVES) -----
+    if (this.fullHeartCd > 0) this.fullHeartCd -= dt;
+    for (const h of this.hearts) {
+      if (h.taken) continue;
+      const dx = p.cx - h.x, dy = p.cy - h.y;
+      if (dx * dx + dy * dy < 30 * 30) {
+        if (this.lives >= CFG.MAX_LIVES) {
+          if (this.fullHeartCd <= 0) {
+            this.fullHeartCd = 2;
+            this.popup(h.x, h.y - 14, 'LIVES FULL', '#c9ced6');
+          }
+          continue;
+        }
+        h.taken = true;
+        this.lives++;
+        Sfx.pickup();
+        this.popup(h.x, h.y - 12, '+1 LIFE', '#ff2244');
+        this.spawnBurst(h.x, h.y, '#ff2244', 12);
       }
     }
 
@@ -893,6 +918,7 @@ const Game = {
     for (const sp of LEVEL.spikes) this.drawSpikes(ctx, sp);
     for (const l of this.lasers) l.draw(ctx, this.t);
     for (const o of this.orbs) o.draw(ctx);
+    for (const h of this.hearts) h.draw(ctx);
     for (const s of this.saws) s.draw(ctx);
     this.blunt.draw(ctx, this.t);
     for (const pb of this.party) pb.draw(ctx, this.t);
@@ -1222,9 +1248,9 @@ const Game = {
     ctx.fillStyle = '#c9ced6';
     ctx.fillText(`× ${this.orbsStage} / ${LEVEL.orbs.length}`, 38, 72);
 
-    // hearts
-    for (let i = 0; i < 3; i++) {
-      const hx = 880 + i * 26, hy = 26;
+    // hearts (MAX_LIVES slots — earn extras with heart pickups)
+    for (let i = 0; i < CFG.MAX_LIVES; i++) {
+      const hx = 828 + i * 26, hy = 26;
       const filled = i < this.lives;
       ctx.fillStyle = filled ? '#ff2244' : 'rgba(255,34,68,0.15)';
       if (filled) { ctx.shadowColor = '#ff2244'; ctx.shadowBlur = 8; }

@@ -323,6 +323,31 @@ class Orb {
   }
 }
 
+/* ---------- SPARE LIFE (heart pickup) ---------- */
+class Heart {
+  constructor(spec) { this.x = spec.x; this.y = spec.y; this.taken = false; this.t = rand(0, 6); }
+  update(dt) { this.t += dt; }
+  draw(ctx) {
+    if (this.taken) return;
+    const y = this.y + Math.sin(this.t * 2.6) * 5;
+    const beat = 1 + Math.max(0, Math.sin(this.t * 4.5)) * 0.12;
+    ctx.save();
+    // soft halo
+    ctx.fillStyle = 'rgba(255,34,68,0.10)';
+    ctx.beginPath(); ctx.arc(this.x, y + 4, 17 + beat * 3, 0, 7); ctx.fill();
+    // heart
+    ctx.fillStyle = '#ff2244';
+    ctx.shadowColor = '#ff2244'; ctx.shadowBlur = 14;
+    drawHeart(ctx, this.x, y - 4, 10 * beat);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // shine
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath(); ctx.arc(this.x - 4, y - 1, 2.2, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+}
+
 /* ---------- CHECKPOINT ---------- */
 class Checkpoint {
   constructor(spec) { this.x = spec.x; this.y = spec.y; this.activated = false; this.t = rand(0, 6); }

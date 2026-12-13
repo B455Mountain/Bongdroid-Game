@@ -41,7 +41,7 @@ function stageBase(over) {
     GROUND_Y, KILL_Y,
     spawn: { x: 80, y: GROUND_Y - 46 },
     platforms: [], movers: [], spikes: [], saws: [], lasers: [],
-    enemies: [], orbs: [], checkpoints: [], hints: [],
+    enemies: [], orbs: [], hearts: [], checkpoints: [], hints: [],
     goal: null, boss: null,
   }, over);
 }
@@ -100,6 +100,8 @@ const STAGE1 = stageBase({
     { kind: 'drone',  x: 4870, y: 200, ampX: 90,  ampY: 40, speed: 1.7 },
     { kind: 'drone',  x: 6180, y: 280, ampX: 130, ampY: 60, speed: 1.6 },
     { kind: 'drone',  x: 1050, y: 240, ampX: 100, ampY: 45, speed: 1.5 },
+    { kind: 'hopper', x: 3300, minX: 3100, maxX: 3600, speed: 85 },
+    { kind: 'turret', x: 4350, dir: -1 },
   ],
   orbs: [
     { x: 260, y: 390 }, { x: 300, y: 370 }, { x: 340, y: 390 },
@@ -114,6 +116,10 @@ const STAGE1 = stageBase({
     { x: 5830, y: 380 }, { x: 5980, y: 340 }, { x: 6130, y: 350 },
     { x: 6280, y: 370 }, { x: 6400, y: 380 },
     { x: 6650, y: 390 }, { x: 6720, y: 370 },
+  ],
+  hearts: [
+    { x: 3120, y: 400 },  // hop reward right after the vertical lift chain
+    { x: 5040, y: 190 },  // above the top stair of the pit crossing
   ],
   checkpoints: [
     { x: 2250, y: GROUND_Y },
@@ -202,6 +208,7 @@ const STAGE2 = stageBase({
     { kind: 'drone',  x: 4750, y: 170, ampX: 100, ampY: 45, speed: 1.8 },
     { kind: 'drone',  x: 5450, y: 260, ampX: 125, ampY: 55, speed: 1.6 },
     { kind: 'drone',  x: 6050, y: 290, ampX: 90,  ampY: 40, speed: 1.7 },
+    { kind: 'drone',  x: 5850, y: 240, ampX: 100, ampY: 45, speed: 1.6 },
   ],
   orbs: [
     { x: 240, y: 380 }, { x: 290, y: 360 },
@@ -217,6 +224,10 @@ const STAGE2 = stageBase({
     { x: 5350, y: 370 }, { x: 5500, y: 340 }, { x: 5650, y: 370 },
     { x: 6020, y: 380 }, { x: 6220, y: 360 },
     { x: 6400, y: 390 },
+  ],
+  hearts: [
+    { x: 4965, y: 200 },  // above the stair gap — rewards a precise hop
+    { x: 6330, y: 395 },  // exit-pad treat just before the goal
   ],
   checkpoints: [
     { x: 2120, y: GROUND_Y },
@@ -280,6 +291,9 @@ const STAGE3 = stageBase({
     { kind: 'drone',  x: 1600, y: 250, ampX: 110, ampY: 50, speed: 1.6 },
     { kind: 'drone',  x: 2270, y: 200, ampX: 90,  ampY: 45, speed: 1.8 },
     { kind: 'drone',  x: 3050, y: 260, ampX: 100, ampY: 50, speed: 1.7 },
+    { kind: 'walker', x: 1450, minX: 1340, maxX: 2060, speed: 90 },
+    { kind: 'drone',  x: 3470, y: 240, ampX: 110, ampY: 50, speed: 1.7 },
+    { kind: 'turret', x: 3850, dir: -1 },
   ],
   orbs: [
     { x: 250, y: 380 }, { x: 300, y: 360 }, { x: 350, y: 380 },
@@ -290,6 +304,10 @@ const STAGE3 = stageBase({
     { x: 3435, y: 330 }, { x: 3615, y: 300 },
     { x: 3820, y: 380 }, { x: 3900, y: 360 },
     { x: 5220, y: 390 }, { x: 5290, y: 370 },
+  ],
+  hearts: [
+    { x: 1380, y: 395 },  // landing reward after the shuttle gauntlet
+    { x: 3980, y: 395 },  // boss-arena entrance — earn it before CORE-9000
   ],
   checkpoints: [
     { x: 2560, y: GROUND_Y },
