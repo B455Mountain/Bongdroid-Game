@@ -100,6 +100,8 @@ const STAGE1 = stageBase({
     { kind: 'drone',  x: 4870, y: 200, ampX: 90,  ampY: 40, speed: 1.7 },
     { kind: 'drone',  x: 6180, y: 280, ampX: 130, ampY: 60, speed: 1.6 },
     { kind: 'drone',  x: 1050, y: 240, ampX: 100, ampY: 45, speed: 1.5 },
+    { kind: 'hopper', x: 3300, minX: 3100, maxX: 3600, speed: 85 },
+    { kind: 'turret', x: 4350, dir: -1 },
   ],
   orbs: [
     { x: 260, y: 390 }, { x: 300, y: 370 }, { x: 340, y: 390 },
@@ -206,6 +208,7 @@ const STAGE2 = stageBase({
     { kind: 'drone',  x: 4750, y: 170, ampX: 100, ampY: 45, speed: 1.8 },
     { kind: 'drone',  x: 5450, y: 260, ampX: 125, ampY: 55, speed: 1.6 },
     { kind: 'drone',  x: 6050, y: 290, ampX: 90,  ampY: 40, speed: 1.7 },
+    { kind: 'drone',  x: 5850, y: 240, ampX: 100, ampY: 45, speed: 1.6 },
   ],
   orbs: [
     { x: 240, y: 380 }, { x: 290, y: 360 },
@@ -288,6 +291,9 @@ const STAGE3 = stageBase({
     { kind: 'drone',  x: 1600, y: 250, ampX: 110, ampY: 50, speed: 1.6 },
     { kind: 'drone',  x: 2270, y: 200, ampX: 90,  ampY: 45, speed: 1.8 },
     { kind: 'drone',  x: 3050, y: 260, ampX: 100, ampY: 50, speed: 1.7 },
+    { kind: 'walker', x: 1450, minX: 1340, maxX: 2060, speed: 90 },
+    { kind: 'drone',  x: 3470, y: 240, ampX: 110, ampY: 50, speed: 1.7 },
+    { kind: 'turret', x: 3850, dir: -1 },
   ],
   orbs: [
     { x: 250, y: 380 }, { x: 300, y: 360 }, { x: 350, y: 380 },
