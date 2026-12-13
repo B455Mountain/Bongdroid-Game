@@ -233,6 +233,8 @@ const Sfx = {
     this.musicTimer = setInterval(() => {
       if (!this.ctx) return;
       while (this.nextNoteTime < this.ctx.currentTime + 0.25) {
+        // tab was backgrounded (setInterval throttled): resync instead of dumping a burst of late notes
+        if (this.nextNoteTime < this.ctx.currentTime) this.nextNoteTime = this.ctx.currentTime;
         const s = this.musicStep;
         const when = this.nextNoteTime - this.ctx.currentTime;
         if (s % 4 === 0) this.tone({ freq: bass[(s >> 2) % 4], dur: 0.3, type: 'triangle', vol: 0.5, when, dest: this.musicGain });

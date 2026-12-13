@@ -45,9 +45,12 @@ function saveScores(list) {
     .filter(e => e && typeof e.score === 'number' && typeof e.name === 'string')
     .sort((a, b) => b.score - a.score)
     .slice(0, MAX_ENTRIES);
-  fs.writeFile(SCORES_FILE, JSON.stringify(sorted, null, 2), err => {
-    if (err) console.error('[bongdroid] failed to save scores:', err.message);
-  });
+  try {
+    fs.writeFileSync(SCORES_FILE, JSON.stringify(sorted, null, 2));
+  } catch (err) {
+    console.error('[bongdroid] failed to save scores:', err.message);
+  }
+  return sorted; // caller can rank/serve from this without re-reading a half-written file
 }
 
 function sendJSON(res, code, obj) {
@@ -66,11 +69,14 @@ function handleScores(req, res) {
   }
   if (req.method === 'POST') {
     let body = '';
+    let tooBig = false;
     req.on('data', chunk => {
+      if (tooBig) return;
       body += chunk;
-      if (body.length > 10_000) req.destroy(); // sanity cap
+      if (body.length > 10_000) { tooBig = true; body = ''; } // sanity cap; stop accumulating
     });
     req.on('end', () => {
+      if (tooBig) return sendJSON(res, 413, { error: 'payload too large' });
       let entry;
       try { entry = JSON.parse(body); } catch { return sendJSON(res, 400, { error: 'bad json' }); }
       const name = String(entry && entry.name || '').trim().slice(0, 14) || 'ANON';
@@ -78,11 +84,12 @@ function handleScores(req, res) {
       if (!Number.isFinite(score) || score < 0 || score > 10_000_000) {
         return sendJSON(res, 400, { error: 'bad score' });
       }
+      const ts = Date.now();
       const list = loadScores();
-      list.push({ name, score, ts: Date.now() });
-      saveScores(list);
-      const top = loadScores().slice(0, TOP_N);
-      sendJSON(res, 200, { ok: true, rank: list.findIndex(e => e.name === name && e.score === score) + 1 || null, top });
+      list.push({ name, score, ts });
+      const sorted = saveScores(list); // sync write; returns the sorted, capped list
+      const rank = sorted.findIndex(e => e.ts === ts) + 1; // 0 if it fell outside the top 50
+      sendJSON(res, 200, { ok: true, rank: rank || null, top: sorted.slice(0, TOP_N) });
     });
     return;
   }
@@ -90,11 +97,21 @@ function handleScores(req, res) {
 }
 
 function serveStatic(req, res) {
-  let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' }); return res.end('400 bad request');
+  }
   if (urlPath === '/') urlPath = '/index.html';
+  // refuse dotfile / traversal segments (.git, .env, ../, etc.)
+  if (urlPath.split('/').some(seg => seg.startsWith('.'))) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('forbidden');
+  }
   const filePath = path.resolve(ROOT, '.' + urlPath);
-  if (!filePath.startsWith(ROOT)) {
-    res.writeHead(403); return res.end('forbidden');
+  // must be ROOT itself or strictly inside it — a sibling like "<ROOT>_evil" no longer slips through
+  if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('forbidden');
   }
   fs.readFile(filePath, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('404 not found'); }

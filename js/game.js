@@ -29,7 +29,7 @@ const Game = {
   walkers: [], drones: [], hoppers: [], turrets: [], orbs: [], cps: [],
   saws: [], lasers: [], movers: [], shots: [], eShots: [], boss: null, party: [],
   particles: [], popups: [],
-  score: 0, orbsGot: 0, lives: 3, giggles: 0, stomps: 0, botKills: 0, elapsed: 0,
+  score: 0, orbsGot: 0, orbsStage: 0, lives: 3, giggles: 0, stomps: 0, botKills: 0, elapsed: 0,
   totalOrbs: 0,
   respawn: { x: 0, y: 0 },
   cut: { t: 0, table: 0, hugged: false },
@@ -102,6 +102,7 @@ const Game = {
     this.party = [];
     this.particles = []; this.popups = [];
     this.respawn = { x: L.spawn.x, y: L.spawn.y };
+    this.orbsStage = 0; // per-stage orb counter for the HUD (orbsGot stays cumulative)
     this.cut = { t: 0, table: 0, hugged: false };
     this.gateWarned = false;
     this.cam.x = clamp(this.player.cx - 480, 0, L.W - 960);
@@ -110,6 +111,7 @@ const Game = {
 
   startRun() {
     Sfx.ensure();
+    if (this.els.name) this.els.name.blur(); // release the name field so Space jumps, not types
     this.score = 0; this.orbsGot = 0; this.lives = 3;
     this.giggles = 0; this.stomps = 0; this.botKills = 0; this.elapsed = 0;
     this.loadStage(0);
@@ -142,6 +144,7 @@ const Game = {
     this.update(dt);
     this.render();
     Input.mousePressed = false;
+    Input.firePressed = false; // right-click is a one-shot per click, not held fire
   },
 
   handleKeys() {
@@ -170,6 +173,7 @@ const Game = {
       case 'title':
         this.blunt.update(dt);
         this.player.updateTimers(dt);
+        this.updateParticles(dt);
         this.updateCamera(dt);
         break;
       case 'playing':
@@ -297,7 +301,9 @@ const Game = {
       if (sh.dead) continue;
       for (const tr of this.turrets) {
         if (!tr.dead && aabb(hb, tr)) {
-          sh.dead = true; tr.hit(); this.onBotBusted(tr.x + tr.w / 2, tr.y, 'shot'); break;
+          sh.dead = true; tr.hit();
+          if (tr.dead) this.onBotBusted(tr.x + tr.w / 2, tr.y, 'shot'); // pay only on the kill, not each hit
+          break;
         }
       }
       if (sh.dead) continue;
@@ -379,6 +385,7 @@ const Game = {
       if (dx * dx + dy * dy < 28 * 28) {
         o.taken = true;
         this.orbsGot++;
+        this.orbsStage++;
         this.score += 10;
         Sfx.pickup();
         this.popup(o.x, o.y - 12, '+10', '#59ff8a');
@@ -410,7 +417,7 @@ const Game = {
     }
 
     // ----- goal! -----
-    if (p.cx > LEVEL.goal.triggerX) {
+    if (this.state === 'playing' && p.cx > LEVEL.goal.triggerX) {
       if (this.stageIdx < LEVELS.length - 1) {
         this.beginStageClear();
         return;
@@ -502,6 +509,12 @@ const Game = {
     // horizontal
     p.x += p.vx * dt;
     for (const s of solids) {
+      // Moving platforms are thin one-way platforms: you land on top of them and
+      // ride them — they are never walls. Resolving them sideways lets a neighbor
+      // shuttle (staggered height) belly-overlap the rider and teleport them off
+      // the edge into the pit (~1-in-10 landings). Only static geometry blocks
+      // horizontal movement; the vertical pass below still lands/rides movers.
+      if (s.ref) continue;
       if (aabb(p, s)) {
         if (p.vx > 0) p.x = s.x - p.w;
         else if (p.vx < 0) p.x = s.x + s.w;
@@ -1207,7 +1220,7 @@ const Game = {
     ctx.fillStyle = '#59ff8a';
     ctx.beginPath(); ctx.arc(27, 68, 5, 0, 7); ctx.fill();
     ctx.fillStyle = '#c9ced6';
-    ctx.fillText(`× ${this.orbsGot} / ${LEVEL.orbs.length}`, 38, 72);
+    ctx.fillText(`× ${this.orbsStage} / ${LEVEL.orbs.length}`, 38, 72);
 
     // hearts
     for (let i = 0; i < 3; i++) {
